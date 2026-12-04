@@ -96,3 +96,42 @@
 @media (max-width: 35rem) {
   .graph-tools { position: static; justify-content: flex-end; padding: .5rem; }
 }
+
+.graph-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .6rem 1rem;
+  padding: .75rem .9rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.graph-option { display: grid; gap: .25rem; }
+
+.graph-option label {
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.graph-options select {
+  appearance: none;
+  min-height: 2.5rem;
+  max-width: 100%;
+  padding: .35rem 2rem .35rem .65rem;
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%) right .94rem center / 5px 5px no-repeat,
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%) right .63rem center / 5px 5px no-repeat,
+    #152a30;
+  color: var(--ink);
+  font: inherit;
+}
+
+.graph-options p {
+  flex-basis: 100%;
+  min-height: 1.5rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: .875rem;
+}

@@ -2,7 +2,10 @@
 
 from collections import Counter
 from html import escape
+import json
 from math import cos, pi, sin, sqrt
+
+from network import HEIGHT, WIDTH, adjacency, betweenness, circular_layout, force_layout, pagerank
 
 # Each article has one primary topic. Original links can cross topic boundaries.
 TOPICS = (
@@ -24,7 +27,15 @@ def graph_view(titles, paths, relationships):
         raise ValueError("Every article must appear in exactly one graph topic.")
 
     pairs = sorted({tuple(sorted((source, target))) for source, target in relationships if source != target})
-    degrees = Counter(article for pair in pairs for article in pair)
+    neighbors = adjacency(titles, pairs)
+    degrees = {node: len(adjacent) for node, adjacent in neighbors.items()}
+    metrics = {"degree": degrees, "betweenness": betweenness(neighbors), "pagerank": pagerank(neighbors)}
+    maxima = {metric: max(scores.values(), default=0) for metric, scores in metrics.items()}
+    sizes = {
+        metric: {node: round(sqrt(4.5**2 + (10**2 - 4.5**2) * score / (maxima[metric] or 1)), 2)
+                 for node, score in scores.items()}
+        for metric, scores in metrics.items()
+    }
     positions = {}
     layers = []
     filters = []
@@ -41,7 +52,7 @@ def graph_view(titles, paths, relationships):
             x = round(center_x + radius * cos(angle), 1)
             y = round(center_y + radius * sin(angle), 1)
             positions[article_id] = (x, y)
-            size = round(4 + sqrt(degrees[article_id]), 1)
+            size = sizes["degree"][article_id]
             title = escape(titles[article_id])
             nodes.append(
                 f'<a class="graph-node" data-id="{article_id}" href="articles/{paths[article_id]}" '
@@ -68,6 +79,20 @@ def graph_view(titles, paths, relationships):
             f'<line data-source="{source}" data-target="{target}" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}"/>'
         )
 
+    ordered = list(positions)
+    coordinates = {
+        "topics": positions,
+        "force": force_layout(ordered, pairs),
+        "circle": circular_layout(ordered),
+    }
+    for layout in coordinates.values():
+        for node, (x, y) in layout.items():
+            layout[node] = (round(x, 2), round(y, 2))
+    data = json.dumps(
+        {"coordinates": coordinates, "metrics": metrics, "sizes": sizes},
+        separators=(",", ":"),
+    )
+
     return f"""    <section class="shell graph-page" aria-labelledby="graph-heading">
       <div class="graph-heading">
         <h1 id="graph-heading">Article network</h1>
@@ -75,8 +100,27 @@ def graph_view(titles, paths, relationships):
       </div>
       <div class="graph-layout">
         <div class="graph-panel">
+          <div class="graph-options" hidden>
+            <div class="graph-option">
+              <label for="graph-layout">Layout</label>
+              <select id="graph-layout">
+                <option value="topics">Topic clusters</option>
+                <option value="force">Force-directed</option>
+                <option value="circle">Circular</option>
+              </select>
+            </div>
+            <div class="graph-option">
+              <label for="graph-size">Node size</label>
+              <select id="graph-size" aria-describedby="size-description">
+                <option value="degree">Degree</option>
+                <option value="betweenness">Betweenness centrality</option>
+                <option value="pagerank">PageRank</option>
+              </select>
+            </div>
+            <p id="size-description">Degree counts an article’s direct connections.</p>
+          </div>
           <div class="graph-canvas">
-            <svg id="network" viewBox="0 0 1000 650" role="group" aria-label="Article network">
+            <svg id="network" viewBox="0 0 {WIDTH} {HEIGHT}" role="group" aria-label="Article network">
               <g id="network-edges" aria-hidden="true">
 {chr(10).join(edges)}
               </g>
@@ -88,6 +132,7 @@ def graph_view(titles, paths, relationships):
               <button type="button" data-zoom="reset">Reset view</button>
             </div>
           </div>
+          <script id="network-data" type="application/json">{data}</script>
           <div class="graph-caption">
             <p id="graph-summary" role="status">{len(titles)} articles · {len(pairs)} connections</p>
             <p id="graph-focus" hidden></p>

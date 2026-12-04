@@ -9,7 +9,17 @@ const summary = document.querySelector("#graph-summary");
 const focus = document.querySelector("#graph-focus");
 const showAll = document.querySelector("#show-all");
 const tools = document.querySelector(".graph-tools");
-const bounds = { x: 0, y: 0, width: 1000, height: 650 };
+const { coordinates, metrics, sizes } = JSON.parse(document.querySelector("#network-data").textContent);
+const layoutSelect = document.querySelector("#graph-layout");
+const sizeSelect = document.querySelector("#graph-size");
+const sizeDescription = document.querySelector("#size-description");
+const { x, y, width, height } = graph.viewBox.baseVal;
+const bounds = { x, y, width, height };
+const metricDescriptions = {
+  degree: "Degree counts an article’s direct connections.",
+  betweenness: "Betweenness measures how often an article lies on shortest paths between other articles.",
+  pagerank: "PageRank gives higher scores to articles connected to other highly ranked articles.",
+};
 let selected = null;
 let hovered = null;
 let focused = null;
@@ -47,6 +57,37 @@ function zoom(factor) {
   });
 }
 
+function updatePositions() {
+  const positions = coordinates[layoutSelect.value];
+  for (const [id, node] of nodes) {
+    const [x, y] = positions[id];
+    for (const circle of node.querySelectorAll("circle")) {
+      circle.setAttribute("cx", x);
+      circle.setAttribute("cy", y);
+    }
+  }
+  for (const edge of edges) {
+    const [x1, y1] = positions[edge.dataset.source];
+    const [x2, y2] = positions[edge.dataset.target];
+    edge.setAttribute("x1", x1);
+    edge.setAttribute("y1", y1);
+    edge.setAttribute("x2", x2);
+    edge.setAttribute("y2", y2);
+  }
+  fitView();
+}
+
+function updateSizes() {
+  const scores = sizes[sizeSelect.value];
+  for (const [id, node] of nodes) {
+    const radius = scores[id];
+    node.querySelector(".node-dot").setAttribute("r", radius);
+    node.querySelector(".node-hit").setAttribute("r", radius + 4);
+  }
+  sizeDescription.textContent = metricDescriptions[sizeSelect.value];
+  highlight();
+}
+
 function highlight() {
   const active = hovered ?? focused;
   const nearby = new Set();
@@ -68,9 +109,15 @@ function highlight() {
   }
   graph.classList.toggle("has-highlight", Boolean(active));
   focus.hidden = !active;
-  focus.textContent = active
-    ? `${active.getAttribute("aria-label")} · ${active.parentElement.dataset.label}`
-    : "";
+  if (!active) {
+    focus.textContent = "";
+    return;
+  }
+  const metric = sizeSelect.value;
+  const value = metrics[metric][active.dataset.id];
+  const score = metric === "degree" ? value : value.toFixed(4);
+  const label = sizeSelect.selectedOptions[0].textContent;
+  focus.textContent = `${active.getAttribute("aria-label")} · ${active.parentElement.dataset.label} · ${label} ${score}`;
 }
 
 function filter(topic) {
@@ -168,7 +215,12 @@ graph.addEventListener("lostpointercapture", () => {
   graph.classList.remove("is-dragging");
 });
 
+layoutSelect.addEventListener("change", updatePositions);
+sizeSelect.addEventListener("change", updateSizes);
+updatePositions();
+updateSizes();
 filter(null);
+document.querySelector(".graph-options").hidden = false;
 showAll.hidden = false;
 tools.hidden = false;
 document.querySelector("#filter-instructions").hidden = false;

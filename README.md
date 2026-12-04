@@ -6,6 +6,12 @@ has a direct URL and links to its related articles. The **Graph view**
 shows those links across nine curated topics. A reciprocal pair is drawn
 as a single connection.
 
+The build precomputes topic, force-directed, and circular layouts. Node
+sizes use degree, normalized betweenness centrality, or PageRank
+(damping 0.85), all calculated on the same unweighted, undirected graph.
+Each metric uses a fixed full-graph scale, so filtering leaves relative sizes
+consistent.
+
 ## Preview and build
 
 Open `docs/index.html` in a browser or serve it with
