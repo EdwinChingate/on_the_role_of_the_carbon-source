@@ -2,7 +2,9 @@
 
 A searchable collection of 94 micro-articles by Edwin Chingate. Search
 matches article titles and updates the index as you type. Each article
-has a direct URL and links to its related articles.
+has a direct URL and links to its related articles. The **Graph view**
+shows those links across nine curated topics. A reciprocal pair is drawn
+as a single connection.
 
 ## Preview and build
 
@@ -10,7 +12,8 @@ Open `docs/index.html` in a browser or serve it with
 `python3 -m http.server 3000 --directory docs`.
 
 Article sources are in `content/`. Run `python3 build.py` after editing
-them, then commit the updated sources and generated pages.
+them, then commit the updated sources and generated pages. When adding
+an article, assign it to one topic in `graph.py`.
 
 ## GitHub Pages
 

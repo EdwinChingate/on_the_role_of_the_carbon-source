@@ -4,6 +4,8 @@ from html import escape
 from pathlib import Path
 import re
 
+from graph import graph_view
+
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "docs"
 TITLE = "on the role of the carbon source"
@@ -66,6 +68,7 @@ def page(title, main, prefix="", scripts=""):
       <a class="brand" href="{prefix}index.html">Carbon Source</a>
       <nav aria-label="Main navigation">
         <a href="{prefix}index.html#archive">Article index</a>
+        <a href="{prefix}graph.html">Graph view</a>
         <a href="{PERSONAL_SITE}">Edwin Chingate</a>
       </nav>
     </div>
@@ -90,6 +93,7 @@ def main():
     article_dir.mkdir(parents=True, exist_ok=True)
     paths = {article_id: f"{article_id.lower()}.html" for article_id in articles}
     entries = []
+    relationships = []
 
     for article_id, (title, body, links) in articles.items():
         related = []
@@ -97,6 +101,7 @@ def main():
             link = WIKILINK.fullmatch(line)
             if not link or link[2] not in paths:
                 raise ValueError(f"Unresolved link in {article_id}: {line}")
+            relationships.append((article_id, link[2]))
             related.append(f'<li><a href="{paths[link[2]]}">{escape(link[3])}</a></li>')
 
         article = f"""    <article class="reading">
@@ -131,6 +136,15 @@ def main():
       <ul class="article-list" id="articles">{"".join(entries)}</ul>
     </section>"""
     (SITE / "index.html").write_text(page(TITLE, home, scripts='<script src="assets/search.js" defer></script>'), encoding="utf-8")
+
+    titles = {article_id: article[0] for article_id, article in articles.items()}
+    graph = page(
+        "Article network | Carbon Source",
+        graph_view(titles, paths, relationships),
+        scripts='<link rel="stylesheet" href="assets/graph.css">\n'
+        '  <script src="assets/graph.js" defer></script>',
+    )
+    (SITE / "graph.html").write_text(graph, encoding="utf-8")
 
 
 if __name__ == "__main__":
