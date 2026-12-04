@@ -30,12 +30,17 @@ def graph_view(titles, paths, relationships):
     neighbors = adjacency(titles, pairs)
     degrees = {node: len(adjacent) for node, adjacent in neighbors.items()}
     metrics = {"degree": degrees, "betweenness": betweenness(neighbors), "pagerank": pagerank(neighbors)}
-    maxima = {metric: max(scores.values(), default=0) for metric, scores in metrics.items()}
-    sizes = {
-        metric: {node: round(sqrt(4.5**2 + (10**2 - 4.5**2) * score / (maxima[metric] or 1)), 2)
-                 for node, score in scores.items()}
-        for metric, scores in metrics.items()
-    }
+    sizes = {}
+    min_radius, max_radius = 6, 12
+    for metric, scores in metrics.items():
+        lowest = min(scores.values(), default=0)
+        span = max(scores.values(), default=0) - lowest
+        # Interpolate circle area over the observed score range.
+        sizes[metric] = {
+            node: round(sqrt(min_radius**2 + (max_radius**2 - min_radius**2)
+                             * ((score - lowest) / (span or 1))), 2)
+            for node, score in scores.items()
+        }
     positions = {}
     layers = []
     filters = []
